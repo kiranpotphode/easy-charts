@@ -1,0 +1,36 @@
+name: Update readme and assets
+
+# Publishes readme.txt to WordPress.org SVN trunk and to the current stable tag, and .wordpress-org/
+# to the SVN assets, without releasing a new version. Use it for changes such as a new
+# "Tested up to" value or new screenshots. Code changes still need a release (release.yml).
+#
+# Runs only when started by hand from the Actions tab. Uses the same "wordpress-org" environment as
+# release.yml, so a required reviewer approves each run. The deploy stops if any file other than
+# readme.txt would change in SVN trunk.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wordpress-org-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: wordpress-org
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: 10up/action-wordpress-plugin-asset-update@2480306f6f693672726d08b5917ea114cb2825f7 # 2.2.0
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SLUG: easy-charts
+          ASSETS_DIR: .wordpress-org
+          # SVN trunk holds the built plugin zip, not this repository, so only readme.txt is copied.
+          IGNORE_OTHER_FILES: true
